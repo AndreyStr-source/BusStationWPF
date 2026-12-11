@@ -1,0 +1,82 @@
+﻿using System;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace BusStationWPF.Models
+{
+    [Table("trips")]
+    public class Trip
+    {
+        [Key][Column("id")] public int Id { get; set; }
+        [Column("route_id")] public int RouteId { get; set; }
+        [Column("bus_id")] public int BusId { get; set; }
+        [Column("driver_id")] public int DriverId { get; set; }
+        [Column("trip_number")] public string TripNumber { get; set; } = string.Empty;
+        [Column("departure_date")] public DateTime DepartureDate { get; set; }
+        [Column("departure_time")] public TimeSpan DepartureTime { get; set; }
+        [Column("ticket_price")] public decimal TicketPrice { get; set; }
+        [Column("trip_status")] public string TripStatus { get; set; } = string.Empty;
+
+        public Route? Route { get; set; }
+        public Bus? Bus { get; set; }
+    }
+
+    [Table("routes")]
+    public class Route
+    {
+        [Key][Column("id")] public int Id { get; set; }
+        [Column("route_code")] public string RouteCode { get; set; } = string.Empty;
+        [Column("departure_point")] public string DeparturePoint { get; set; } = string.Empty;
+        [Column("destination_point")] public string DestinationPoint { get; set; } = string.Empty;
+    }
+
+    [Table("buses")]
+    public class Bus
+    {
+        [Key][Column("id")] public int Id { get; set; }
+        [Column("plate_number")] public string PlateNumber { get; set; } = string.Empty;
+        [Column("model")] public string Model { get; set; } = string.Empty;
+        [Column("capacity")] public int Capacity { get; set; }
+    }
+
+    [Table("users")]
+    public class User
+    {
+        [Key][Column("id")] public int Id { get; set; }
+        [Column("login")] public string Login { get; set; } = string.Empty;
+        [Column("password")] public string Password { get; set; } = string.Empty;
+        [Column("role")] public string Role { get; set; } = string.Empty;
+    }
+    [Table("drivers")]
+    public class Driver
+    {
+        [Key][Column("user_id")] public int UserId { get; set; }
+        [Column("personnel_number")] public string PersonnelNumber { get; set; } = string.Empty;
+        [Column("phone")] public string Phone { get; set; } = string.Empty;
+    }
+    [Table("passengers")]
+    public class Passenger
+    {
+        [DatabaseGenerated(DatabaseGeneratedOption.None)]
+        [Key][Column("user_id")] public int UserId { get; set; }
+        [Column("full_name")] public string FullName { get; set; } = string.Empty;
+        [Column("passport_data")] public string PassportData { get; set; } = string.Empty;
+        [Column("phone")] public string Phone { get; set; } = string.Empty;
+    }
+
+    [Table("tickets")]
+    public class Ticket
+    {
+        [Key][Column("id")] public int Id { get; set; }
+        [Column("trip_id")] public int TripId { get; set; }
+        [Column("passenger_id")] public int? PassengerId { get; set; }
+        [Column("ticket_number")] public string TicketNumber { get; set; } = string.Empty;
+        [Column("seat_number")] public string SeatNumber { get; set; } = string.Empty;
+        [Column("sale_date")] public DateTime SaleDate { get; set; }
+        [Column("final_price")] public decimal FinalPrice { get; set; }
+        [Column("ticket_status")] public string TicketStatus { get; set; } = string.Empty;
+
+        public Trip? Trip { get; set; }
+        public Passenger? Passenger { get; set; }
+    }
+}
