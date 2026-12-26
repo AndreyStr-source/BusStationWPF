@@ -1,0 +1,101 @@
+﻿<Window x:Class="BusStationWPF.RouteEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{Binding Header}" Height="620" Width="720"
+        WindowStartupLocation="CenterOwner" ResizeMode="CanResize">
+    <Grid Margin="15">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="{Binding Header}" FontSize="20" FontWeight="Bold" Margin="0,0,0,10"/>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Text="Код:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBox Grid.Column="1" Text="{Binding RouteCode, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,15,8"/>
+
+                <TextBlock Grid.Column="2" Text="Расстояние, км:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBox Grid.Column="3" Text="{Binding Distance, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
+            </Grid>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Text="Откуда:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBox Grid.Column="1" Text="{Binding DeparturePoint, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,15,8"/>
+
+                <TextBlock Grid.Column="2" Text="Куда:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBox Grid.Column="3" Text="{Binding DestinationPoint, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
+            </Grid>
+        </StackPanel>
+
+        <GroupBox Grid.Row="1" Header="Промежуточные остановки" Margin="0,10,0,0">
+            <Grid Margin="5">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+                    <Button Content="Добавить строку" Command="{Binding AddRowCommand}" Padding="10,4" Margin="0,0,8,0"/>
+                    <Button Content="Новая остановка..." Command="{Binding AddStopCommand}" Padding="10,4"/>
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Stops}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <ComboBox Grid.Column="0"
+                                              ItemsSource="{Binding DataContext.AvailableStops, RelativeSource={RelativeSource AncestorType=Window}}"
+                                              SelectedItem="{Binding SelectedStop}"
+                                              DisplayMemberPath="Name"/>
+
+                                    <TextBlock Grid.Column="1" Text="км:" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                                    <TextBox Grid.Column="2" Text="{Binding Km, UpdateSourceTrigger=PropertyChanged}" Width="70"/>
+
+                                    <TextBlock Grid.Column="3" Text="время:" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                                    <TextBox Grid.Column="4" Text="{Binding ArrivalTime, UpdateSourceTrigger=PropertyChanged}" Width="60"/>
+
+                                    <Button Grid.Column="5" Content="×"
+                                            Command="{Binding DataContext.RemoveRowCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}"
+                                            Margin="8,0,0,0" Width="28" Background="#E74C3C" Foreground="White" BorderThickness="0"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </GroupBox>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Сохранить" Command="{Binding SaveCommand}" Width="120" Height="36" Margin="0,0,10,0"/>
+            <Button Content="Отмена" Command="{Binding CancelCommand}" Width="120" Height="36" Background="Gray"/>
+        </StackPanel>
+    </Grid>
+</Window>
