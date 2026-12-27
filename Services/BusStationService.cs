@@ -460,17 +460,29 @@ namespace BusStationWPF.Services
         public void BuyTicket(int tripId, int seatNumber, int passengerId, decimal price, int stopFromId, int stopToId, string discountType, int baggageCount)
         {
             var seat = seatNumber + "A";
-            if (_context.Tickets.Any(t => t.TripId == tripId && t.SeatNumber == seat && (t.TicketStatus == "SOLD" || t.TicketStatus == "BOOKED")))
-                throw new InvalidOperationException("Это место уже занято");
+
+            var fromStop = _context.RouteStops.FirstOrDefault(rs => rs.Id == stopFromId);
+            var toStop = _context.RouteStops.FirstOrDefault(rs => rs.Id == stopToId);
+            if (fromStop == null || toStop == null)
+                throw new InvalidOperationException("Остановки не найдены");
+
+            decimal fromKm = fromStop.KilometersFromStart;
+            decimal toKm = toStop.KilometersFromStart;
+            if (fromKm >= toKm)
+                throw new InvalidOperationException("Конечная остановка должна быть дальше начальной");
+
+            var occupied = GetOccupiedSeatsOnSegment(tripId, fromKm, toKm);
+            if (occupied.Contains(seatNumber))
+                throw new InvalidOperationException("Это место уже занято на выбранном участке");
 
             var bus = _context.Trips.Include(t => t.Bus).FirstOrDefault(t => t.Id == tripId)?.Bus;
             if (bus != null)
             {
-                var sold = _context.Tickets.Count(t => t.TripId == tripId && (t.TicketStatus == "SOLD" || t.TicketStatus == "BOOKED"));
-                if (sold >= bus.Capacity)
+                var occupiedCount = _context.Tickets.Count(t => t.TripId == tripId
+                    && (t.TicketStatus == "SOLD" || t.TicketStatus == "BOOKED"));
+                if (occupiedCount >= bus.Capacity)
                     throw new InvalidOperationException("На этот рейс больше нет свободных мест");
             }
-
             var ticket = new Ticket
             {
                 TripId = tripId,
@@ -501,7 +513,39 @@ namespace BusStationWPF.Services
             _context.SaveChanges();
             AddAudit("cashier", "RETURN_TICKET", "tickets", ticketId, $"возврат билета {ticket.TicketNumber}");
         }
+        public List<int> GetOccupiedSeatsOnSegment(int tripId, decimal fromKm, decimal toKm)
+        {
+            var tickets = _context.Tickets
+                .Include(t => t.StopFrom)
+                .Include(t => t.StopTo)
+                .Where(t => t.TripId == tripId && (t.TicketStatus == "SOLD" || t.TicketStatus == "BOOKED"))
+                .AsNoTracking()
+                .ToList();
 
+            var occupied = new List<int>();
+
+            foreach (var t in tickets)
+            {
+                decimal existFrom = 0;
+                decimal existTo = decimal.MaxValue;
+
+                if (t.StopFromId.HasValue && t.StopToId.HasValue
+                    && t.StopFrom != null && t.StopTo != null)
+                {
+                    existFrom = t.StopFrom.KilometersFromStart;
+                    existTo = t.StopTo.KilometersFromStart;
+                }
+
+                // пересечение интервалов: [fromKm; toKm] и [existFrom; existTo]
+                bool overlap = fromKm < existTo && toKm > existFrom;
+                if (!overlap) continue;
+
+                var n = SeatNumberParser.Parse(t.SeatNumber);
+                if (n.HasValue) occupied.Add(n.Value);
+            }
+
+            return occupied;
+        }
         public List<int> GetSoldSeats(int tripId)
         {
             var tickets = _context.Tickets
@@ -677,6 +721,120 @@ namespace BusStationWPF.Services
             File.WriteAllText(path, sb.ToString(), Encoding.UTF8);
         }
 
+        public void BookTicket(int tripId, int seatNumber, int passengerId, decimal price,
+                       int stopFromId, int stopToId, string discountType, int baggageCount)
+        {
+            var seat = seatNumber + "A";
+
+            var fromStop = _context.RouteStops.FirstOrDefault(rs => rs.Id == stopFromId);
+            var toStop = _context.RouteStops.FirstOrDefault(rs => rs.Id == stopToId);
+            if (fromStop == null || toStop == null)
+                throw new InvalidOperationException("Остановки не найдены");
+
+            decimal fromKm = fromStop.KilometersFromStart;
+            decimal toKm = toStop.KilometersFromStart;
+            if (fromKm >= toKm)
+                throw new InvalidOperationException("Конечная остановка должна быть дальше начальной");
+
+            var occupied = GetOccupiedSeatsOnSegment(tripId, fromKm, toKm);
+            if (occupied.Contains(seatNumber))
+                throw new InvalidOperationException("Это место уже занято на выбранном участке");
+
+            var tripBus = _context.Trips.Include(t => t.Bus).FirstOrDefault(t => t.Id == tripId)?.Bus;
+            if (tripBus != null)
+            {
+                var occupiedCount = _context.Tickets.Count(t => t.TripId == tripId
+                    && (t.TicketStatus == "SOLD" || t.TicketStatus == "BOOKED"));
+                if (occupiedCount >= tripBus.Capacity)
+                    throw new InvalidOperationException("На этот рейс больше нет свободных мест");
+            }
+
+            var ticket = new Ticket
+            {
+                TripId = tripId,
+                PassengerId = passengerId,
+                TicketNumber = "TK-" + Guid.NewGuid().ToString().Substring(0, 8),
+                SeatNumber = seat,
+                SaleDate = DateTime.UtcNow,
+                FinalPrice = price,
+                TicketStatus = "BOOKED",
+                BookedUntil = DateTime.UtcNow.AddMinutes(30),
+                StopFromId = stopFromId,
+                StopToId = stopToId,
+                DiscountType = discountType,
+                BaggageCount = baggageCount
+            };
+
+            _context.Tickets.Add(ticket);
+            _context.SaveChanges();
+            AddAudit("passenger", "BOOK_TICKET", "tickets", ticket.Id,
+                $"рейс {tripId}, место {seat}, бронь до {ticket.BookedUntil:HH:mm}");
+        }
+
+        public void PayTicket(int ticketId, string method)
+        {
+            var ticket = _context.Tickets.Find(ticketId);
+            if (ticket == null) throw new InvalidOperationException("Билет не найден");
+
+            if (ticket.TicketStatus == "SOLD") throw new InvalidOperationException("Билет уже оплачен");
+            if (ticket.TicketStatus == "CANCELLED") throw new InvalidOperationException("Билет отменён");
+            if (ticket.TicketStatus != "BOOKED") throw new InvalidOperationException("Оплатить можно только бронь");
+
+            if (ticket.BookedUntil.HasValue && ticket.BookedUntil.Value < DateTime.UtcNow)
+            {
+                ticket.TicketStatus = "CANCELLED";
+                _context.SaveChanges();
+                throw new InvalidOperationException("Срок брони истёк");
+            }
+
+            var payment = new Payment
+            {
+                TicketId = ticket.Id,
+                Amount = ticket.FinalPrice,
+                Method = method,
+                Status = "SUCCESS",
+                PaidAt = DateTime.UtcNow
+            };
+
+            _context.Payments.Add(payment);
+            ticket.TicketStatus = "SOLD";
+            ticket.SaleDate = DateTime.UtcNow;
+            ticket.BookedUntil = null;
+
+            _context.SaveChanges();
+            AddAudit("passenger", "PAY_TICKET", "tickets", ticket.Id,
+                $"билет {ticket.TicketNumber}, способ {method}, сумма {ticket.FinalPrice}");
+        }
+
+        public void ExpireBookings()
+        {
+            var now = DateTime.UtcNow;
+            var expired = _context.Tickets
+                .Where(t => t.TicketStatus == "BOOKED"
+                         && t.BookedUntil != null
+                         && t.BookedUntil < now)
+                .ToList();
+
+            if (!expired.Any()) return;
+
+            foreach (var t in expired)
+            {
+                t.TicketStatus = "CANCELLED";
+                t.BookedUntil = null;
+            }
+
+            _context.SaveChanges();
+            AddAudit("system", "EXPIRE_BOOKINGS", "tickets", null,
+                $"снято броней: {expired.Count}");
+        }
+
+        public List<Payment> GetPaymentsByTicket(int ticketId)
+        {
+            return _context.Payments
+                .Where(p => p.TicketId == ticketId)
+                .AsNoTracking()
+                .ToList();
+        }
         private void AddAudit(string login, string action, string? entity, int? entityId, string? details)
         {
             _context.AuditLogs.Add(new AuditLog
@@ -690,5 +848,7 @@ namespace BusStationWPF.Services
             });
             _context.SaveChanges();
         }
+
+        
     }
 }

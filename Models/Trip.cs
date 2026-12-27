@@ -85,6 +85,8 @@ namespace BusStationWPF.Models
         [Column("discount_type")] public string DiscountType { get; set; } = "NONE";
         [Column("baggage_count")] public int BaggageCount { get; set; }
 
+        [Column("booked_until")] public DateTime? BookedUntil { get; set; }
+
         public Trip? Trip { get; set; }
         public Passenger? Passenger { get; set; }
         public RouteStop? StopFrom { get; set; }
@@ -123,4 +125,18 @@ namespace BusStationWPF.Models
         [Column("details")] public string? Details { get; set; }
         [Column("created_at")] public DateTime CreatedAt { get; set; }
     }
+
+    [Table("payments")]
+    public class Payment
+    {
+        [Key][Column("id")] public int Id { get; set; }
+        [Column("ticket_id")] public int TicketId { get; set; }
+        [Column("amount")] public decimal Amount { get; set; }
+        [Column("method")] public string Method { get; set; } = "CARD";
+        [Column("status")] public string Status { get; set; } = "PENDING";
+        [Column("paid_at")] public DateTime? PaidAt { get; set; }
+
+        public Ticket? Ticket { get; set; }
+    }
+
 }

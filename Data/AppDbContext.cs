@@ -23,6 +23,8 @@ namespace BusStationWPF.Data
         public DbSet<Stop> Stops { get; set; }
         public DbSet<RouteStop> RouteStops { get; set; }
         public DbSet<AuditLog> AuditLogs { get; set; }
+        public DbSet<Payment> Payments { get; set; }
+
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             if (!optionsBuilder.IsConfigured)
@@ -33,19 +35,24 @@ namespace BusStationWPF.Data
         }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            //ата отправления 
             modelBuilder.Entity<Trip>()
                 .Property(t => t.DepartureDate)
                 .HasColumnType("date");
 
-            //дата продажи
             modelBuilder.Entity<Ticket>()
                 .Property(t => t.SaleDate)
                 .HasColumnType("timestamp with time zone");
 
-            //аудит
+            modelBuilder.Entity<Ticket>()
+                .Property(t => t.BookedUntil)
+                .HasColumnType("timestamp with time zone");
+
             modelBuilder.Entity<AuditLog>()
                 .Property(a => a.CreatedAt)
+                .HasColumnType("timestamp with time zone");
+
+            modelBuilder.Entity<Payment>()
+                .Property(p => p.PaidAt)
                 .HasColumnType("timestamp with time zone");
 
             base.OnModelCreating(modelBuilder);

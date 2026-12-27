@@ -30,8 +30,13 @@ namespace BusStationWPF.Services
         void SetUserBlocked(int userId, bool blocked);
 
         List<int> GetSoldSeats(int tripId);
+        List<int> GetOccupiedSeatsOnSegment(int tripId, decimal fromKm, decimal toKm);
         List<RouteStop> GetRouteStops(int routeId);
         void BuyTicket(int tripId, int seatNumber, int passengerId, decimal price, int stopFromId, int stopToId, string discountType, int baggageCount);
+        void BookTicket(int tripId, int seatNumber, int passengerId, decimal price, int stopFromId, int stopToId, string discountType, int baggageCount);
+        void PayTicket(int ticketId, string method);
+        void ExpireBookings();
+        List<Payment> GetPaymentsByTicket(int ticketId);
         int GetPassengerIdByUserId(int userId);
 
         void ReturnTicket(int ticketId);
