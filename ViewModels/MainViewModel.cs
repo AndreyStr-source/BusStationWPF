@@ -319,6 +319,15 @@ namespace BusStationWPF.ViewModels
         private void ReturnTicket(object? parameter)
         {
             if (SelectedTicket == null) { MessageBox.Show("Выберите билет в таблице"); return; }
+
+            var confirm = MessageBox.Show(
+                $"Вернуть билет {SelectedTicket.TicketNumber}?\nМесто будет освобождено.",
+                "Подтверждение возврата",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+
+            if (confirm != MessageBoxResult.Yes) return;
+
             try
             {
                 _service.ReturnTicket(SelectedTicket.Id);
@@ -348,6 +357,17 @@ namespace BusStationWPF.ViewModels
         {
             if (SelectedTrip == null) { MessageBox.Show("Выберите рейс"); return; }
             if (string.IsNullOrWhiteSpace(status)) return;
+
+            if (status == "IN_TRANSIT" || status == "ARRIVED")
+            {
+                var confirm = MessageBox.Show(
+                    $"Перевести рейс {SelectedTrip.TripNumber} в статус «{status}»?",
+                    "Подтверждение",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Question);
+
+                if (confirm != MessageBoxResult.Yes) return;
+            }
 
             try
             {
@@ -422,6 +442,15 @@ namespace BusStationWPF.ViewModels
         private void BlockUser(object? parameter)
         {
             if (SelectedUser == null) { MessageBox.Show("Выберите пользователя"); return; }
+
+            var confirm = MessageBox.Show(
+                $"Заблокировать пользователя «{SelectedUser.Login}»?\nОн не сможет войти в систему.",
+                "Подтверждение блокировки",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+
+            if (confirm != MessageBoxResult.Yes) return;
+
             _service.SetUserBlocked(SelectedUser.Id, true);
             SelectedUser.IsBlocked = true;
             OnPropertyChanged(nameof(SelectedUser));
@@ -536,5 +565,6 @@ namespace BusStationWPF.ViewModels
                 MessageBox.Show("Рейс сохранён");
             }
         }
+
     }
 }
